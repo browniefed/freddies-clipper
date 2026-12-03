@@ -12,39 +12,63 @@ export function isEligible(offer) {
   );
 }
 
-/** Only clip offers in these departments (names exactly as fredmeyer.com uses them). */
-export const KEEP_CATEGORIES = new Set([
-  'Adult Beverage',
-  'Baking Goods',
-  'Breakfast',
-  'Canned & Packaged',
-  'Condiment & Sauces',
-  'Dairy',
-  'Frozen',
-  'General',
-  'International',
-  'Kitchen',
-  'Meat & Seafood',
-  'Natural & Organic',
-  'Pasta',
-  'Produce',
-  'Snacks',
-]);
+/**
+ * Departments to clip (names exactly as fredmeyer.com uses them), each with a rule:
+ *   'all'            clip everything in the department
+ *   { only: [re…] }  clip only offers whose text matches one of these
+ *   { skip: [re…] }  clip everything except offers matching one of these
+ * Departments not listed are never clipped.
+ */
+export const DEPARTMENT_RULES = {
+  'Adult Beverage': 'all',
+  'Baking Goods': 'all',
+  'Breakfast': 'all',
+  'Canned & Packaged': 'all',
+  'Condiment & Sauces': 'all',
+  'Dairy': 'all',
+  'Frozen': 'all',
+  'General': 'all',
+  'International': 'all',
+  'Kitchen': 'all',
+  'Meat & Seafood': 'all',
+  'Natural & Organic': 'all',
+  'Pasta': 'all',
+  'Produce': 'all',
+  'Snacks': {
+    only: [
+      /(?<!chocolate )chips?\b/i, // potato/tortilla chips, Popchips — not chocolate chips
+      /\bcrisps?\b/i,
+      /\b(pringles|frito|lay'?s|doritos|tostitos|ruffles|cheetos|sun ?chips|kettle brand)\b/i,
+    ],
+  },
+};
+
+const offerText = (o) =>
+  [o.shortDescription, o.title, o.brand, o.requirementDescription, o.longDescription].filter(Boolean).join(' ');
+
+// Department rules match the product name only (fine print often name-drops other products).
+const productText = (o) => [o.shortDescription, o.title, o.brand].filter(Boolean).join(' ');
+
+function passesRule(rule, text) {
+  if (rule === 'all') return true;
+  if (!rule) return false;
+  if (rule.only && !rule.only.some((re) => re.test(text))) return false;
+  if (rule.skip && rule.skip.some((re) => re.test(text))) return false;
+  return true;
+}
 
 /**
- * An offer qualifies only if *every* department it's tagged with is on the keep list,
- * so e.g. ["Natural & Organic", "Pet Care"] is skipped. Untagged offers are kept.
+ * An offer qualifies only if *every* department it's tagged with passes its rule,
+ * so ["Natural & Organic", "Pet Care"] is skipped (Pet Care isn't listed) and
+ * ["Snacks", "Condiment & Sauces"] salsa is skipped (Snacks is chips-only). Untagged offers are kept.
  */
 export function wantedCategory(offer) {
-  const cats = offer.categories ?? [];
-  return cats.every((c) => KEEP_CATEGORIES.has(c));
+  const text = productText(offer);
+  return (offer.categories ?? []).every((c) => passesRule(DEPARTMENT_RULES[c], text));
 }
 
 /** Cash back is only clipped when its text matches one of these. */
 export const CASH_BACK_MATCH = [/\bcider\b(?!\s+vinegar)/i]; // hard cider, not apple cider vinegar
-
-const offerText = (o) =>
-  [o.shortDescription, o.title, o.brand, o.requirementDescription, o.longDescription].filter(Boolean).join(' ');
 
 /** Weekly Digital Deals (tagged WDD) are always worth a slot, whatever the department. */
 export function isWeeklyDigitalDeal(offer) {

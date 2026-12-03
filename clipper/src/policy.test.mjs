@@ -10,7 +10,7 @@ test('kept departments are clipped, unwanted ones skipped', () => {
 
 test('mixed tags: one unwanted department skips the offer', () => {
   assert.equal(wantedCategory({ categories: ['Natural & Organic', 'Pet Care'] }), false);
-  assert.equal(wantedCategory({ categories: ['Natural & Organic', 'Snacks'] }), true);
+  assert.equal(wantedCategory({ categories: ['Natural & Organic', 'Snacks'], shortDescription: 'Organic Tortilla Chips' }), true);
 });
 
 test('untagged offers are kept', () => {
@@ -80,4 +80,14 @@ test('weekly digital deals: always wanted, ordered after cash back', () => {
     { id: 2, type: 'CASH_BACK', shortDescription: 'Cider cash back' },
   ]);
   assert.deepEqual(out.map((o) => o.id), [2, 3, 1]);
+});
+
+test('snacks: chips only', () => {
+  const snack = (d, extra = []) => ({ type: 'STANDARD', categories: ['Snacks', ...extra], shortDescription: d });
+  assert.equal(wanted(snack('Save $1.00 on Siete Tortilla or Potato Chips')), true);
+  assert.equal(wanted(snack('Save $1.00 on The Good Crisp Chips')), true);
+  assert.equal(wanted(snack('Save $1.00 on Pringles Crisps')), true);
+  assert.equal(wanted(snack('Save $2.00 on Slim Jim')), false);
+  assert.equal(wanted(snack('Save $1.00 on Toll House Chocolate Chips', ['Baking Goods'])), false);
+  assert.equal(wanted(snack('Save $1.00 on Newman\'s Own Salsa', ['Condiment & Sauces'])), false);
 });
