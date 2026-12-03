@@ -1,0 +1,17 @@
+{
+  "name": "fredmeyer-clipper",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "clip": "node --env-file-if-exists=.env src/clip.mjs",
+    "dry-run": "node --env-file-if-exists=.env src/clip.mjs --dry-run",
+    "login": "node --env-file-if-exists=.env src/login.mjs",
+    "set-password": "sh scripts/set-password.sh",
+    "install-schedule": "sh scripts/install-launchd.sh",
+    "test": "node --test src/*.test.mjs"
+  },
+  "dependencies": {
+    "playwright": "^1.65.2"
+  }
+}
