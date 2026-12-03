@@ -108,3 +108,16 @@ test('cleaning: tide, cottonelle, paper towels, cascade only', () => {
   for (const d of ['Tide or Gain', 'Cottonelle Bath Tissue', 'Bounty Paper Towel', 'Sparkle Paper Towels', 'Cascade Action Pacs']) assert.equal(c(d), true, d);
   for (const d of ['Charmin Bath Tissue', 'Persil Liquid Detergent', 'Finish Dishwasher Detergent Pods', 'Mr Clean Magic Eraser']) assert.equal(c(d), false, d);
 });
+
+test('beverages and candy are never clipped, even as weekly deals', () => {
+  const wdd = [{ name: 'WDD' }];
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Beverages'], shortDescription: "$6.99 Peet's Coffee", specialSavings: wdd }), false);
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Candy'], shortDescription: '$3.79 Nerds', specialSavings: wdd }), false);
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Personal Care'], shortDescription: '$3.99 Dove', specialSavings: wdd }), true);
+});
+
+test('general: Big Mozz, Amylu, points only', () => {
+  const g = (d) => wanted({ type: 'STANDARD', categories: ['General'], shortDescription: d });
+  for (const d of ['Save $2.00 on Big Mozz', 'Save $1.50 on Amylu Foods', 'FRI ONLY 4X Points on Purchases']) assert.equal(g(d), true, d);
+  for (const d of ['Save $1.00 on Lysol', 'Save $1.00 on BIC Flex', 'Save $10.00 on Sunbeam', 'Save an extra 15% off Home and 20% off Apparel', 'Save $5.00 on Osteo Bi-Flex']) assert.equal(g(d), false, d);
+});

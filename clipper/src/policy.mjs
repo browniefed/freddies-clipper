@@ -30,7 +30,7 @@ export const DEPARTMENT_RULES = {
   'Condiment & Sauces': 'all',
   'Dairy': 'all',
   'Frozen': 'all',
-  'General': 'all',
+  'General': { only: [/\bbig mozz\b/i, /\bamylu\b/i, /\bpoints\b/i] }, // frozen apps + fuel points
   'Health': {
     only: [
       /\btylenol\b/i,
@@ -92,12 +92,16 @@ export function isWeeklyDigitalDeal(offer) {
   return (offer.specialSavings ?? []).some((s) => s.name === 'WDD' || /weekly digital deal/i.test(s.displayName ?? ''));
 }
 
-/** Cash back: keyword match only. Weekly digital deals: always. Other coupons: department filter. */
+/** Never clip anything tagged with these, not even weekly digital deals. */
+export const NEVER_DEPARTMENTS = new Set(['Beverages', 'Candy']);
+
+/** Cash back: keyword match only. Weekly digital deals: always (unless NEVER). Others: department rules. */
 export function wanted(offer) {
   if (offer.type === 'CASH_BACK') {
     const text = offerText(offer);
     return CASH_BACK_MATCH.some((re) => re.test(text));
   }
+  if ((offer.categories ?? []).some((c) => NEVER_DEPARTMENTS.has(c))) return false;
   return isWeeklyDigitalDeal(offer) || wantedCategory(offer);
 }
 
