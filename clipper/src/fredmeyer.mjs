@@ -124,8 +124,11 @@ export async function listOffers(page, headers, type) {
   return out;
 }
 
-export async function clip(page, headers, couponId) {
-  const res = await api(page, CLIP_PATH, headers, { method: 'POST', body: { action: 'CLIP', couponId: String(couponId) } });
+export const clip = (page, headers, couponId) => clipAction(page, headers, couponId, 'CLIP');
+export const unclip = (page, headers, couponId) => clipAction(page, headers, couponId, 'UNCLIP');
+
+async function clipAction(page, headers, couponId, action) {
+  const res = await api(page, CLIP_PATH, headers, { method: 'POST', body: { action, couponId: String(couponId) } });
   const modified = res.json?.data?.modifiedCoupons ?? [];
   return {
     ok: res.ok && modified.length > 0,

@@ -46,21 +46,31 @@ export const CASH_BACK_MATCH = [/\bcider\b(?!\s+vinegar)/i]; // hard cider, not 
 const offerText = (o) =>
   [o.shortDescription, o.title, o.brand, o.requirementDescription, o.longDescription].filter(Boolean).join(' ');
 
-/** Cash back: keyword match only (department filter doesn't apply). Coupons: department filter. */
+/** Weekly Digital Deals (tagged WDD) are always worth a slot, whatever the department. */
+export function isWeeklyDigitalDeal(offer) {
+  return (offer.specialSavings ?? []).some((s) => s.name === 'WDD' || /weekly digital deal/i.test(s.displayName ?? ''));
+}
+
+/** Cash back: keyword match only. Weekly digital deals: always. Other coupons: department filter. */
 export function wanted(offer) {
   if (offer.type === 'CASH_BACK') {
     const text = offerText(offer);
     return CASH_BACK_MATCH.some((re) => re.test(text));
   }
-  return wantedCategory(offer);
+  return isWeeklyDigitalDeal(offer) || wantedCategory(offer);
 }
 
 /**
  * Pick and order offers. The card holds ~250 coupons + cash back combined
  * (422 TooManyCouponsOnCard past that), so what comes first is what lands on the card.
- * Order: wanted cash back first, then the site's own relevance order.
+ * Order: cider cash back, then weekly digital deals, then everything else (site relevance order).
  */
 export function prioritize(offers) {
-  const keep = offers.filter(wanted);
-  return [...keep.filter((o) => o.type === 'CASH_BACK'), ...keep.filter((o) => o.type !== 'CASH_BACK')];
+  const rank = (o) => (o.type === 'CASH_BACK' ? 0 : isWeeklyDigitalDeal(o) ? 1 : 2);
+  return offers.filter(wanted).sort((a, b) => rank(a) - rank(b)); // stable sort keeps site order within a rank
+}
+
+/** Already on the card but unwanted → remove to free space. Only cash back for now. */
+export function shouldUnclip(offer) {
+  return offer.type === 'CASH_BACK' && offer.addedToCard === true && offer.canBeRemoved !== false && !wanted(offer);
 }

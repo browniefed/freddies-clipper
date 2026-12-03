@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { isEligible, wantedCategory, wanted, prioritize } from './policy.mjs';
+import { isEligible, wantedCategory, wanted, prioritize, shouldUnclip, isWeeklyDigitalDeal } from './policy.mjs';
 
 test('kept departments are clipped, unwanted ones skipped', () => {
   assert.equal(wantedCategory({ categories: ['Dairy'] }), true);
@@ -59,4 +59,25 @@ test('already clipped or not clippable is skipped', () => {
 test('inactive or malformed offers are skipped', () => {
   assert.equal(isEligible({ ...base, status: 'expired' }), false);
   assert.equal(isEligible({ ...base, modalities: undefined }), false);
+});
+
+test('unclip: non-cider cash back on the card only', () => {
+  const on = { type: 'CASH_BACK', addedToCard: true, canBeRemoved: true };
+  assert.equal(shouldUnclip({ ...on, shortDescription: '$3 back on Coors Light' }), true);
+  assert.equal(shouldUnclip({ ...on, shortDescription: 'Schilling Cider $4 back' }), false);
+  assert.equal(shouldUnclip({ ...on, canBeRemoved: false, shortDescription: 'Coors' }), false);
+  assert.equal(shouldUnclip({ ...on, addedToCard: false, shortDescription: 'Coors' }), false);
+  assert.equal(shouldUnclip({ type: 'STANDARD', addedToCard: true, canBeRemoved: true, categories: ['Health'] }), false);
+});
+
+test('weekly digital deals: always wanted, ordered after cash back', () => {
+  const wdd = { id: 3, type: 'STANDARD', categories: ['Health'], specialSavings: [{ name: 'WDD', displayName: 'Weekly Digital Deal' }] };
+  assert.equal(isWeeklyDigitalDeal(wdd), true);
+  assert.equal(wanted(wdd), true); // Health is cut, but WDD wins
+  const out = prioritize([
+    { id: 1, type: 'STANDARD', categories: ['Dairy'] },
+    wdd,
+    { id: 2, type: 'CASH_BACK', shortDescription: 'Cider cash back' },
+  ]);
+  assert.deepEqual(out.map((o) => o.id), [2, 3, 1]);
 });

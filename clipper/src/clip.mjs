@@ -2,8 +2,8 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { config, notify } from './config.mjs';
-import { openBrowser, loadCouponsPage, isSignedIn, trySignIn, listOffers, clip } from './fredmeyer.mjs';
-import { isEligible, prioritize } from './policy.mjs';
+import { openBrowser, loadCouponsPage, isSignedIn, trySignIn, listOffers, clip, unclip } from './fredmeyer.mjs';
+import { isEligible, prioritize, shouldUnclip } from './policy.mjs';
 import { sendReport } from './report.mjs';
 
 const DRY_RUN = process.argv.includes('--dry-run');
@@ -37,6 +37,7 @@ async function run() {
     dryRun: DRY_RUN,
     found: { coupon: 0, cashBack: 0 },
     eligible: { coupon: 0, cashBack: 0 },
+    unclipped: [],
     clipped: [],
     failed: [],
     stoppedEarly: {}, // kind → last error message (likely the limit)
@@ -70,6 +71,24 @@ async function run() {
 
     // The cash-back list can overlap with the main list; dedupe by id.
     const byId = new Map([...coupons, ...cashBack].map((o) => [o.id, o]));
+    // 1) Free space: remove unwanted offers already on the card.
+    const toRemove = [...byId.values()].filter(shouldUnclip);
+    let unclipFails = 0;
+    for (const offer of toRemove) {
+      if (DRY_RUN) { report.unclipped.push(summarize(offer)); continue; }
+      const res = await unclip(page, headers, offer.id);
+      if (res.ok) {
+        report.unclipped.push(summarize(offer));
+        process.stdout.write('-');
+      } else {
+        report.failed.push({ ...summarize(offer), action: 'unclip', status: res.status, error: res.error });
+        if (++unclipFails >= MAX_CONSECUTIVE_FAILURES) { console.log(`\nUnclip failing, skipping the rest: ${res.error}`); break; }
+      }
+      await sleep(jitter());
+    }
+    if (toRemove.length) console.log(`\n${DRY_RUN ? 'Would unclip' : 'Unclipped'} ${report.unclipped.length} of ${toRemove.length}.`);
+
+    // 2) Clip what we want.
     const eligible = [...byId.values()].filter(isEligible);
     for (const o of eligible) report.eligible[kindOf(o)]++;
 
@@ -126,7 +145,7 @@ async function run() {
 
 const report = await run();
 const n = (k) => report.clipped.filter((c) => c.kind === k).length;
-const line = `${report.dryRun ? '[dry run] would clip' : 'Clipped'} ${n('coupon')} coupons, ${n('cashBack')} cash back`;
+const line = `${report.dryRun ? '[dry run] would unclip' : 'Unclipped'} ${report.unclipped.length}; ${report.dryRun ? 'would clip' : 'clipped'} ${n('coupon')} coupons, ${n('cashBack')} cash back`;
 console.log(report.status === 'ok' ? line : `${report.status}: ${report.message}`);
 
 mkdirSync(config.logDir, { recursive: true });
