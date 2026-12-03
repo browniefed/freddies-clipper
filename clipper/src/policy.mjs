@@ -92,6 +92,15 @@ export function isWeeklyDigitalDeal(offer) {
   return (offer.specialSavings ?? []).some((s) => s.name === 'WDD' || /weekly digital deal/i.test(s.displayName ?? ''));
 }
 
+/** Always clip these, whatever the department (e.g. the one coffee we drink). */
+export const ALWAYS_PRODUCTS = [/\bground ?works?\b/i];
+
+/** Never clip these brands/products, not even weekly digital deals. */
+export const NEVER_PRODUCTS = [
+  /\bsecret\b/i,
+  /\bdove\b(?!\s+(bars|minis))/i, // Dove soap/deodorant — but keep Dove ice cream bars
+];
+
 /** Never clip anything tagged with these, not even weekly digital deals. */
 export const NEVER_DEPARTMENTS = new Set(['Beverages', 'Candy']);
 
@@ -101,6 +110,11 @@ export function wanted(offer) {
     const text = offerText(offer);
     return CASH_BACK_MATCH.some((re) => re.test(text));
   }
+  const name = productText(offer);
+  if (ALWAYS_PRODUCTS.some((re) => re.test(name))) return true;
+  // Description only: brand fields are bare ("Dove") and can't tell soap from ice cream.
+  const desc = offer.shortDescription || offer.title || '';
+  if (NEVER_PRODUCTS.some((re) => re.test(desc))) return false;
   if ((offer.categories ?? []).some((c) => NEVER_DEPARTMENTS.has(c))) return false;
   return isWeeklyDigitalDeal(offer) || wantedCategory(offer);
 }

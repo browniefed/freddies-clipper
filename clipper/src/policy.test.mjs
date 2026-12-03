@@ -113,11 +113,19 @@ test('beverages and candy are never clipped, even as weekly deals', () => {
   const wdd = [{ name: 'WDD' }];
   assert.equal(wanted({ type: 'STANDARD', categories: ['Beverages'], shortDescription: "$6.99 Peet's Coffee", specialSavings: wdd }), false);
   assert.equal(wanted({ type: 'STANDARD', categories: ['Candy'], shortDescription: '$3.79 Nerds', specialSavings: wdd }), false);
-  assert.equal(wanted({ type: 'STANDARD', categories: ['Personal Care'], shortDescription: '$3.99 Dove', specialSavings: wdd }), true);
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Personal Care'], shortDescription: '$3.99 Colgate', specialSavings: wdd }), true);
 });
 
 test('general: Big Mozz, Amylu, points only', () => {
   const g = (d) => wanted({ type: 'STANDARD', categories: ['General'], shortDescription: d });
   for (const d of ['Save $2.00 on Big Mozz', 'Save $1.50 on Amylu Foods', 'FRI ONLY 4X Points on Purchases']) assert.equal(g(d), true, d);
   for (const d of ['Save $1.00 on Lysol', 'Save $1.00 on BIC Flex', 'Save $10.00 on Sunbeam', 'Save an extra 15% off Home and 20% off Apparel', 'Save $5.00 on Osteo Bi-Flex']) assert.equal(g(d), false, d);
+});
+
+test('always Groundwork coffee; never Secret or Dove (but Dove ice cream bars ok)', () => {
+  const wdd = [{ name: 'WDD' }];
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Beverages'], shortDescription: 'Save $2.00 on Groundwork Coffee' }), true);
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Personal Care'], shortDescription: '$5.99 Secret Outlast', specialSavings: wdd }), false);
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Personal Care'], shortDescription: '$3.99 Degree or Dove', specialSavings: wdd }), false);
+  assert.equal(wanted({ type: 'STANDARD', categories: ['Snacks', 'Frozen'], brand: 'Dove', shortDescription: 'Save $1.00 on Dove Bars or Dove Minis' }), true);
 });
