@@ -46,31 +46,27 @@ export function wantedCategory(offer) {
   return cats.every((c) => KEEP_CATEGORIES.has(c));
 }
 
+/** Cash back is only clipped when its text matches one of these. */
+export const CASH_BACK_MATCH = [/\bcider\b(?!\s+vinegar)/i]; // hard cider, not apple cider vinegar
+
+const offerText = (o) =>
+  [o.shortDescription, o.title, o.brand, o.requirementDescription, o.longDescription].filter(Boolean).join(' ');
+
+/** Cash back: keyword match only (department filter doesn't apply). Coupons: department filter. */
+export function wanted(offer) {
+  if (offer.type === 'CASH_BACK') {
+    const text = offerText(offer);
+    return CASH_BACK_MATCH.some((re) => re.test(text));
+  }
+  return wantedCategory(offer);
+}
+
 /**
- * Decide the clipping order (and optionally drop some) for eligible offers.
- *
- * Why it matters: Kroger stores cap how many digital coupons a card can hold at once
- * (historically ~250), and you already have some clipped. You have ~700 eligible, so
- * whatever comes first in this list is what actually lands on your card.
- *
- * Useful fields on each offer:
- *   type            'STANDARD' | 'CASH_BACK'
- *   value           dollar value (may be 0 for % off offers)
- *   expirationDate  ISO string
- *   categories      e.g. ['Beverages', 'Natural & Organic']
- *   brand, title, shortDescription
- *   specialSavings  e.g. [{ name: '5XEVENT' }, { name: 'Expiring Soon' }]
- *   popularitySortRank / relativePopularityScore
- *
- * @param {object[]} offers  eligible offers (coupons + cash back, already in-store only)
- * @returns {object[]}       the offers to clip, first = most important
+ * Pick and order offers. The card holds ~250 coupons + cash back combined
+ * (422 TooManyCouponsOnCard past that), so what comes first is what lands on the card.
+ * Order: wanted cash back first, then the site's own relevance order.
  */
 export function prioritize(offers) {
-  // TODO(you): choose the order. Some options:
-  //   - cash back first (it's real money back, not just a discount)
-  //   - highest `value` first
-  //   - soonest `expirationDate` first (use it or lose it)
-  //   - skip categories you never buy (baby, pet, alcohol...)
-  // Default for now: keep the site's own relevance order.
-  return offers.filter(wantedCategory);
+  const keep = offers.filter(wanted);
+  return [...keep.filter((o) => o.type === 'CASH_BACK'), ...keep.filter((o) => o.type !== 'CASH_BACK')];
 }
