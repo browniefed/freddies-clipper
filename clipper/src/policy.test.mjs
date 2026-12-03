@@ -67,7 +67,8 @@ test('unclip: non-cider cash back on the card only', () => {
   assert.equal(shouldUnclip({ ...on, shortDescription: 'Schilling Cider $4 back' }), false);
   assert.equal(shouldUnclip({ ...on, canBeRemoved: false, shortDescription: 'Coors' }), false);
   assert.equal(shouldUnclip({ ...on, addedToCard: false, shortDescription: 'Coors' }), false);
-  assert.equal(shouldUnclip({ type: 'STANDARD', addedToCard: true, canBeRemoved: true, categories: ['Health'] }), false);
+  assert.equal(shouldUnclip({ type: 'STANDARD', addedToCard: true, canBeRemoved: true, categories: ['Pet Care'], shortDescription: 'Fancy Feast' }), true);
+  assert.equal(shouldUnclip({ type: 'STANDARD', addedToCard: true, canBeRemoved: true, categories: ['Dairy'], shortDescription: 'Yoplait' }), false);
 });
 
 test('weekly digital deals: always wanted, ordered after cash back', () => {
@@ -93,4 +94,17 @@ test('snacks: chips only', () => {
   assert.equal(wanted(snack('Save $2.00 on Bubbies Pickles or Sauerkraut', ['Condiment & Sauces'])), true);
   assert.equal(wanted(snack('Save $1.00 on Dove Bars or Dove Minis', ['Frozen'])), true);
   assert.equal(wanted(snack('Save $1.00 on Kroger Beef Jerky')), false);
+});
+
+test('health: tylenol, cold/flu, advil/ibuprofen, miralax only', () => {
+  const h = (d) => wanted({ type: 'STANDARD', categories: ['Health'], shortDescription: d });
+  for (const d of ['Tylenol Extra Strength Caplets', 'Tylenol Cold Flu', 'Kroger Day/Nite Severe Cold/Flu Softgels', 'Mucinex', 'Sudafed', 'Advil Liqui Gels', 'Kroger Ibuprofen Tablets', 'Miralax 30 Dose'])
+    assert.equal(h(d), true, d);
+  for (const d of ['Dulcolax', 'Claritin', 'Aleve', 'Larabar Bars', 'Biofreeze', 'FlowFlex Combo COVID/Flu/RSV test']) assert.equal(h(d), false, d);
+});
+
+test('cleaning: tide, cottonelle, paper towels, cascade only', () => {
+  const c = (d) => wanted({ type: 'STANDARD', categories: ['Cleaning Products'], shortDescription: d });
+  for (const d of ['Tide or Gain', 'Cottonelle Bath Tissue', 'Bounty Paper Towel', 'Sparkle Paper Towels', 'Cascade Action Pacs']) assert.equal(c(d), true, d);
+  for (const d of ['Charmin Bath Tissue', 'Persil Liquid Detergent', 'Finish Dishwasher Detergent Pods', 'Mr Clean Magic Eraser']) assert.equal(c(d), false, d);
 });

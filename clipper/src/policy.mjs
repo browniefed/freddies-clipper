@@ -23,11 +23,24 @@ export const DEPARTMENT_RULES = {
   'Adult Beverage': 'all',
   'Baking Goods': 'all',
   'Breakfast': 'all',
+  'Cleaning Products': {
+    only: [/\btide\b/i, /\bcottonelle\b/i, /paper towels?/i, /\b(bounty|sparkle|brawny)\b/i, /\bcascade\b/i],
+  },
   'Canned & Packaged': 'all',
   'Condiment & Sauces': 'all',
   'Dairy': 'all',
   'Frozen': 'all',
   'General': 'all',
+  'Health': {
+    only: [
+      /\btylenol\b/i,
+      /\bcold\b|\bflu\b|day\/?nite|dayquil|nyquil/i,
+      /\b(mucinex|delsym|sudafed|alka.?seltzer plus)\b/i,
+      /\badvil\b|\bibuprofen\b/i,
+      /\bmiralax\b/i,
+    ],
+    skip: [/\btests?\b|test kit/i], // COVID/flu tests aren't cold medicine
+  },
   'International': 'all',
   'Kitchen': 'all',
   'Meat & Seafood': 'all',
@@ -98,7 +111,7 @@ export function prioritize(offers) {
   return offers.filter(wanted).sort((a, b) => rank(a) - rank(b)); // stable sort keeps site order within a rank
 }
 
-/** Already on the card but unwanted → remove to free space. Only cash back for now. */
+/** Already on the card but unwanted → remove to free space (coupons and cash back). */
 export function shouldUnclip(offer) {
-  return offer.type === 'CASH_BACK' && offer.addedToCard === true && offer.canBeRemoved !== false && !wanted(offer);
+  return offer.addedToCard === true && offer.canBeRemoved !== false && !wanted(offer);
 }
