@@ -98,6 +98,13 @@ async function run() {
           report.message = `Clip rejected with HTTP ${res.status}: ${res.error}`;
           break;
         }
+        // One shared cap for coupons + cash back: once the card is full, nothing else will clip.
+        if (res.error?.includes('TooManyCouponsOnCard')) {
+          report.cardFull = true;
+          report.message = 'Card is at the maximum number of clipped coupons.';
+          console.log('\nCard is full (TooManyCouponsOnCard) — stopping.');
+          break;
+        }
         if (streak[kind] >= MAX_CONSECUTIVE_FAILURES) {
           report.stoppedEarly[kind] = res.error || `HTTP ${res.status}`;
           console.log(`\nStopping ${kind}: ${MAX_CONSECUTIVE_FAILURES} failures in a row (probably the limit) — ${res.error}`);

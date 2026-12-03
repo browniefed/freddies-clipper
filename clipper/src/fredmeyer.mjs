@@ -70,7 +70,26 @@ export async function trySignIn(page) {
   }
 }
 
-async function api(page, path, headers, { method = 'GET', body } = {}) {
+// The site sometimes navigates on its own mid-run (e.g. a background sign-in refresh that
+// bounces through login.kroger.com). That kills any in-flight page.evaluate, so wait for the
+// page to land back on fredmeyer.com and try again.
+const NAV_ERROR = /Execution context was destroyed|navigation|Cannot find context/i;
+
+async function api(page, path, headers, opts = {}) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await apiOnce(page, path, headers, opts);
+    } catch (err) {
+      if (attempt >= 4 || !NAV_ERROR.test(String(err?.message))) throw err;
+      await page
+        .waitForURL((u) => u.hostname === 'www.fredmeyer.com', { timeout: 30_000, waitUntil: 'domcontentloaded' })
+        .catch(() => {});
+      await page.waitForTimeout(2000 * attempt);
+    }
+  }
+}
+
+async function apiOnce(page, path, headers, { method = 'GET', body } = {}) {
   return page.evaluate(
     async ({ path, headers, method, body }) => {
       const r = await fetch(path, {
