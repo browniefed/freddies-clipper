@@ -89,5 +89,8 @@ test('snacks: chips only', () => {
   assert.equal(wanted(snack('Save $1.00 on Pringles Crisps')), true);
   assert.equal(wanted(snack('Save $2.00 on Slim Jim')), false);
   assert.equal(wanted(snack('Save $1.00 on Toll House Chocolate Chips', ['Baking Goods'])), false);
-  assert.equal(wanted(snack('Save $1.00 on Newman\'s Own Salsa', ['Condiment & Sauces'])), false);
+  assert.equal(wanted(snack('Save $1.00 on Newman\'s Own Salsa', ['Condiment & Sauces'])), true);
+  assert.equal(wanted(snack('Save $2.00 on Bubbies Pickles or Sauerkraut', ['Condiment & Sauces'])), true);
+  assert.equal(wanted(snack('Save $1.00 on Dove Bars or Dove Minis', ['Frozen'])), true);
+  assert.equal(wanted(snack('Save $1.00 on Kroger Beef Jerky')), false);
 });

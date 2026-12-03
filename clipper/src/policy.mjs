@@ -39,6 +39,10 @@ export const DEPARTMENT_RULES = {
       /(?<!chocolate )chips?\b/i, // potato/tortilla chips, Popchips — not chocolate chips
       /\bcrisps?\b/i,
       /\b(pringles|frito|lay'?s|doritos|tostitos|ruffles|cheetos|sun ?chips|kettle brand)\b/i,
+      /\bsalsa\b/i,
+      /\bpickles?\b/i,
+      /\bice cream\b/i,
+      /\bdove (bars|minis)\b/i, // Dove ice cream bars
     ],
   },
 };
